@@ -1,0 +1,42 @@
+<div class="page-heading heading-with-action"><div><div class="eyebrow">ADMINISTRACIÓN</div><h1>Usuarios</h1><p class="muted">Administra las cuentas y roles de acceso.</p></div><button class="button primary" type="button" (click)="edit()"><span>＋</span> Agregar usuario</button></div>
+@if (error()) { <div class="message error">{{ error() }}</div> }
+@if (notice()) { <div class="message">{{ notice() }}</div> }
+<section class="panel">
+  <div class="toolbar">
+    <label class="search-box"><span>⌕</span><input #searchBox type="search" [value]="search()" (input)="setSearch(searchBox.value)" placeholder="Buscar usuarios..."></label>
+    <span class="result-count">{{ users().length }} usuario{{ users().length === 1 ? '' : 's' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td><div class="user-cell"><span class="avatar small-avatar">{{ initials(user.firstName, user.lastName) }}</span><strong>{{ user.firstName }} {{ user.lastName }}</strong></div></td>
+            <td>{{ user.email }}</td><td>{{ user.roleLabel }}</td>
+            <td><span class="badge" [class]="user.isActive ? 'badge status-resolved' : 'badge status-closed'">{{ user.isActive ? 'Activo' : 'Inactivo' }}</span></td>
+            <td><div class="inline-actions"><button type="button" (click)="edit(user)">Editar</button><button type="button" (click)="toggle(user)">{{ user.isActive ? 'Desactivar' : 'Activar' }}</button></div></td>
+          </tr>
+        } @empty { <tr><td colspan="5"><div class="empty-state"><strong>No hay usuarios registrados</strong></div></td></tr> }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section class="panel modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-heading"><div><h2>{{ editingId ? 'Editar usuario' : 'Agregar usuario' }}</h2><p class="muted">Define la información de acceso y el rol.</p></div><button class="icon-button" type="button" (click)="closeEditor()" aria-label="Cerrar">×</button></div>
+      <form class="form-stack modal-form" (ngSubmit)="save()">
+        <div class="form-grid">
+          <div class="field"><label for="firstName">Nombre</label><input id="firstName" name="firstName" [(ngModel)]="form.firstName" required></div>
+          <div class="field"><label for="lastName">Apellido</label><input id="lastName" name="lastName" [(ngModel)]="form.lastName"></div>
+          <div class="field field-wide"><label for="email">Correo</label><input id="email" name="email" type="email" [(ngModel)]="form.email" [disabled]="!!editingId" required></div>
+          <div class="field field-wide"><label for="password">Contraseña {{ editingId ? '(opcional)' : '' }}</label><input id="password" name="password" type="password" [(ngModel)]="form.password" [required]="!editingId" minlength="8" [placeholder]="editingId ? 'Dejar vacío para conservarla' : 'Mínimo 8 caracteres'"></div>
+          <div class="field field-wide"><label for="role">Rol</label><select id="role" name="role" [(ngModel)]="form.role">@for (role of roleOptions; track role.value) { <option [value]="role.value">{{ role.label }}</option> }</select></div>
+        </div>
+        @if (editingId) { <label class="checkbox-label"><input name="isActive" type="checkbox" [(ngModel)]="form.isActive"> Cuenta activa</label> }
+        <div class="form-actions"><button class="button secondary" type="button" (click)="closeEditor()">Cancelar</button><button class="button primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar usuario' }}</button></div>
+      </form>
+    </section>
+  </div>
+}

@@ -1,0 +1,42 @@
+<div class="page-heading heading-with-action">
+  <div><div class="eyebrow">SERVICIOS DE TI</div><h1>Catálogo de servicios</h1><p class="muted">Explora los servicios disponibles para tu organización.</p></div>
+  @if (canManage()) { <button class="button primary" type="button" (click)="edit()"><span>＋</span> Agregar servicio</button> }
+</div>
+@if (error()) { <div class="message error">{{ error() }}</div> }
+@if (notice()) { <div class="message">{{ notice() }}</div> }
+<div class="toolbar catalog-toolbar">
+  <label class="search-box"><span>⌕</span><input #searchBox type="search" [value]="search()" (input)="setSearch(searchBox.value)" placeholder="Buscar servicios..."></label>
+  <span class="result-count">{{ services().length }} servicio{{ services().length === 1 ? '' : 's' }}</span>
+</div>
+<section class="service-grid">
+  @for (service of services(); track service.id) {
+    <article class="service-card">
+      <div class="service-icon">{{ serviceIcon(service.category) }}</div>
+      <div class="service-card-top"><span class="category-label">{{ categoryLabel(service.category) }}</span>
+        @if (service.isActive) { <span class="status-dot-label"><i></i> Operativo</span> } @else { <span class="muted">Archivado</span> }
+      </div>
+      <h2>{{ service.name }}</h2><p>{{ service.description || 'Servicio disponible para solicitudes de soporte.' }}</p>
+      <div class="service-card-footer">
+        @if (service.isActive) { <a class="text-link" routerLink="/tickets/new">Solicitar servicio <span>→</span></a> } @else { <span class="muted">No disponible</span> }
+        @if (canManage()) {
+          <div class="inline-actions"><button type="button" (click)="edit(service)">Editar</button><button type="button" (click)="toggle(service)">{{ service.isActive ? 'Archivar' : 'Activar' }}</button></div>
+        }
+      </div>
+    </article>
+  } @empty { <div class="empty-state panel"><strong>No encontramos servicios</strong><span>Prueba otra búsqueda o agrega un servicio al catálogo.</span></div> }
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section class="panel modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-heading"><div><h2>{{ editingId ? 'Editar servicio' : 'Agregar servicio' }}</h2><p class="muted">Completa los datos del catálogo</p></div><button class="icon-button" type="button" (click)="closeEditor()" aria-label="Cerrar">×</button></div>
+      <form class="form-stack modal-form" (ngSubmit)="save()">
+        <div class="field"><label for="service-name">Nombre</label><input id="service-name" name="name" [(ngModel)]="form.name" required minlength="2"></div>
+        <div class="field"><label for="service-description">Descripción</label><textarea id="service-description" name="description" [(ngModel)]="form.description" rows="3"></textarea></div>
+        <div class="field"><label for="service-category">Categoría</label><select id="service-category" name="category" [(ngModel)]="form.category"><option value="infrastructure">Infraestructura</option><option value="applications">Aplicaciones</option><option value="support">Soporte</option></select></div>
+        <label class="checkbox-label"><input name="isActive" type="checkbox" [(ngModel)]="form.isActive"> Servicio activo</label>
+        <div class="form-actions"><button class="button secondary" type="button" (click)="closeEditor()">Cancelar</button><button class="button primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar servicio' }}</button></div>
+      </form>
+    </section>
+  </div>
+}

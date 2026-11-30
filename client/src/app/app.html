@@ -1,0 +1,42 @@
+@if (isLogin) {
+  <router-outlet />
+} @else {
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" routerLink="/">
+        <span class="brand-mark">✦</span><span>ITE<span class="brand-light">4OAF</span></span>
+      </a>
+      <div class="sidebar-caption">ESPACIO DE TRABAJO</div>
+      <nav class="navigation" aria-label="Navegación principal">
+        <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>⌂</span> Inicio</a>
+        <a class="nav-link" routerLink="/services" routerLinkActive="active"><span>▤</span> Catálogo de servicios</a>
+        <a class="nav-link" routerLink="/tickets" routerLinkActive="active"><span>▣</span> Tickets</a>
+        @if (isAdmin()) {
+          <a class="nav-link" routerLink="/users" routerLinkActive="active"><span>♙</span> Usuarios</a>
+        }
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-caption">SOPORTE ITIL</div>
+        <p>Gestiona solicitudes y mantén tus servicios en marcha.</p>
+        <span class="version-tag">ITIL · Service Desk</span>
+      </div>
+    </aside>
+    <div class="main-column">
+      <header class="topbar">
+        <div class="breadcrumb">Espacio de trabajo <span>/</span> ITE4OAF</div>
+        @if (session.user(); as user) {
+          <div class="account">
+            <span class="avatar">{{ user.firstName.charAt(0).toUpperCase() }}</span>
+            <span class="account-name">{{ user.firstName }} {{ user.lastName }}</span>
+            <span class="account-caret">⌄</span>
+            <button type="button" class="logout-button" (click)="session.logout()">Salir</button>
+          </div>
+        }
+      </header>
+      <main class="content">
+        <router-outlet />
+      </main>
+      <footer class="footer">ITE4OAF <span>·</span> Gestión de servicios de TI</footer>
+    </div>
+  </div>
+}

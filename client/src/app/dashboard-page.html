@@ -1,0 +1,47 @@
+<div class="page-heading heading-with-action">
+  <div>
+    <div class="eyebrow">PANEL DE CONTROL</div>
+    <h1>Hola, {{ session.user()?.firstName }} <span class="wave">✦</span></h1>
+    <p class="muted">Aquí tienes el resumen de la actividad de soporte.</p>
+  </div>
+  <a class="button primary" routerLink="/tickets/new"><span>＋</span> Nuevo ticket</a>
+</div>
+@if (error()) { <div class="message error">{{ error() }}</div> }
+@if (loading()) { <div class="panel loading-state">Cargando actividad…</div> }
+@if (data(); as summary) {
+  <section class="metrics-grid" aria-label="Resumen de tickets">
+    <article class="metric-card"><div class="metric-label"><span class="metric-icon blue">▣</span> Tickets abiertos</div><div class="metric-value">{{ summary.openCount }}</div><div class="metric-foot">Pendientes de atención</div></article>
+    <article class="metric-card"><div class="metric-label"><span class="metric-icon violet">↗</span> En progreso</div><div class="metric-value">{{ summary.inProgressCount }}</div><div class="metric-foot">En manos del equipo</div></article>
+    <article class="metric-card"><div class="metric-label"><span class="metric-icon red">◷</span> SLA vencido</div><div class="metric-value">{{ summary.overdueCount }}</div><div class="metric-foot">Requieren seguimiento</div></article>
+    @if (isManager()) {
+      <article class="metric-card"><div class="metric-label"><span class="metric-icon green">♙</span> Usuarios activos</div><div class="metric-value">{{ summary.userCount ?? 0 }}</div><div class="metric-foot">{{ summary.serviceCount }} servicios disponibles</div></article>
+    } @else {
+      <article class="metric-card"><div class="metric-label"><span class="metric-icon green">☷</span> Sin asignar</div><div class="metric-value">{{ summary.unassignedCount }}</div><div class="metric-foot">Esperando un técnico</div></article>
+    }
+  </section>
+  <section class="panel">
+    <div class="panel-heading">
+      <div><h2>Tickets recientes</h2><p class="muted">Seguimiento de solicitudes recientes</p></div>
+      <a class="text-link" routerLink="/tickets">Ver todos <span>→</span></a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ticket</th><th>Asunto</th><th>Tipo</th><th>Servicio</th><th>Prioridad</th><th>Estado</th><th>Fecha</th></tr></thead>
+        <tbody>
+          @for (ticket of summary.recentTickets; track ticket.id) {
+            <tr>
+              <td><a class="ticket-id" [routerLink]="['/tickets', ticket.id]">{{ ticket.ticketNumber }}</a></td>
+              <td><a class="table-title" [routerLink]="['/tickets', ticket.id]">{{ ticket.title }}</a><div class="table-subtitle">{{ ticket.requesterName }}</div></td>
+              <td>{{ ticket.typeLabel }}</td><td>{{ ticket.serviceName }}</td>
+              <td><span class="badge" [class]="'badge priority-' + ticket.priority">{{ ticket.priorityLabel }}</span></td>
+              <td><span class="badge" [class]="'badge status-' + ticket.status">{{ ticket.statusLabel }}</span>@if (ticket.isOverdue) { <span class="overdue-label">SLA vencido</span> }</td>
+              <td>{{ formatDate(ticket.createdAt) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><div class="empty-state"><span class="empty-icon">▣</span><strong>Aún no hay tickets</strong><span>Cuando se registren solicitudes, aparecerán aquí.</span></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

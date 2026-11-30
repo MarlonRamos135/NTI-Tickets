@@ -1,0 +1,27 @@
+<div class="page-heading"><div class="eyebrow">MESA DE SERVICIO</div><h1>Crear ticket</h1><p class="muted">Cuéntanos qué necesitas y el equipo te ayudará.</p></div>
+@if (error()) { <div class="message error">{{ error() }}</div> }
+<div class="form-layout">
+  <section class="panel form-panel">
+    <form (ngSubmit)="submit()" class="form-stack">
+      <div class="form-grid">
+        <div class="field"><label for="serviceId">Servicio afectado <span class="required">*</span></label>
+          <select id="serviceId" name="serviceId" [(ngModel)]="form.serviceId" required>
+            <option [ngValue]="0" disabled>Selecciona un servicio</option>
+            @for (service of services(); track service.id) { <option [ngValue]="service.id">{{ service.name }}</option> }
+          </select>
+        </div>
+        <div class="field"><label for="type">Tipo de solicitud <span class="required">*</span></label>
+          <select id="type" name="type" [(ngModel)]="form.type" required>
+            <option value="incident">Incidente</option><option value="problem">Problema</option><option value="change">Solicitud de cambio</option>
+          </select>
+        </div>
+        <div class="field field-wide"><label for="title">Asunto <span class="required">*</span></label><input id="title" name="title" [(ngModel)]="form.title" maxlength="160" minlength="3" placeholder="Describe brevemente el problema" required></div>
+        <div class="field field-wide"><label for="description">Descripción <span class="required">*</span></label><textarea id="description" name="description" [(ngModel)]="form.description" rows="5" minlength="5" placeholder="Incluye los detalles necesarios para ayudar al equipo a resolver tu solicitud" required></textarea></div>
+        <div class="field"><label for="impact">Impacto <span class="required">*</span></label><select id="impact" name="impact" [(ngModel)]="form.impact"><option value="low">Bajo</option><option value="medium">Medio</option><option value="high">Alto</option></select></div>
+        <div class="field"><label for="urgency">Urgencia <span class="required">*</span></label><select id="urgency" name="urgency" [(ngModel)]="form.urgency"><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select></div>
+      </div>
+      <div class="form-actions"><a class="button secondary" routerLink="/tickets">Cancelar</a><button class="button primary" type="submit" [disabled]="loading() || !services().length">{{ loading() ? 'Enviando…' : 'Enviar solicitud →' }}</button></div>
+    </form>
+  </section>
+  <aside class="side-note"><div class="side-note-icon">✦</div><h3>¿Cómo se calcula la prioridad?</h3><p>La prioridad se determina automáticamente a partir del impacto y la urgencia que selecciones. Los objetivos de atención son alto: 4 horas, medio: 24 horas y bajo: 72 horas.</p><div class="priority-key"><span class="badge priority-high">Alto</span><span class="badge priority-medium">Medio</span><span class="badge priority-low">Bajo</span></div></aside>
+</div>

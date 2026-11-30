@@ -1,0 +1,38 @@
+<div class="page-heading heading-with-action">
+  <div><div class="eyebrow">GESTIÓN DE SOPORTE</div><h1>Tickets</h1><p class="muted">Consulta y da seguimiento a las solicitudes de servicio.</p></div>
+  <a class="button primary" routerLink="/tickets/new"><span>＋</span> Crear ticket</a>
+</div>
+@if (error()) { <div class="message error">{{ error() }}</div> }
+<section class="panel">
+  <div class="toolbar">
+    <form class="filters" (ngSubmit)="search()">
+      <label class="search-box"><span>⌕</span><input type="search" name="query" [(ngModel)]="query" placeholder="Buscar ticket..."></label>
+      <select name="status" [(ngModel)]="status" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        @for (option of statusOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+      </select>
+      <button class="button secondary small" type="submit">Filtrar</button>
+    </form>
+    <span class="result-count">{{ tickets().length }} resultado{{ tickets().length === 1 ? '' : 's' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ticket</th><th>Asunto</th><th>Tipo</th><th>Servicio</th><th>Prioridad</th><th>Estado</th><th>Asignado a</th></tr></thead>
+      <tbody>
+        @for (ticket of tickets(); track ticket.id) {
+          <tr>
+            <td><a class="ticket-id" [routerLink]="['/tickets', ticket.id]">{{ ticket.ticketNumber }}</a></td>
+            <td><a class="table-title" [routerLink]="['/tickets', ticket.id]">{{ ticket.title }}</a><div class="table-subtitle">{{ ticket.requesterName }} · {{ formatDate(ticket.createdAt) }}</div></td>
+            <td>{{ ticket.typeLabel }}</td><td>{{ ticket.serviceName }}</td>
+            <td><span class="badge" [class]="'badge priority-' + ticket.priority">{{ ticket.priorityLabel }}</span></td>
+            <td><span class="badge" [class]="'badge status-' + ticket.status">{{ ticket.statusLabel }}</span>@if (ticket.isOverdue) { <span class="overdue-label">SLA vencido</span> }</td>
+            <td>{{ ticket.assignedToName ?? 'Sin asignar' }}</td>
+          </tr>
+        } @empty {
+          @if (!loading()) { <tr><td colspan="7"><div class="empty-state"><span class="empty-icon">▣</span><strong>No hay tickets</strong><span>Prueba ajustar los filtros o crea una nueva solicitud.</span></div></td></tr> }
+        }
+      </tbody>
+    </table>
+    @if (loading()) { <div class="loading-state">Cargando tickets…</div> }
+  </div>
+</section>

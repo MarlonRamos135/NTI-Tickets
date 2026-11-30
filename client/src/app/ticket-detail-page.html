@@ -1,0 +1,97 @@
+@if (error()) { <div class="message error">{{ error() }}</div> }
+@if (notice()) { <div class="message">{{ notice() }}</div> }
+@if (ticket(); as item) {
+  <div class="page-heading heading-with-action">
+    <div><div class="eyebrow">{{ item.ticketNumber }} · {{ item.typeLabel }}</div><h1>{{ item.title }}</h1><p class="muted">Creado {{ formatDate(item.createdAt) }} por {{ item.requesterName }}</p></div>
+    <span class="badge large-badge" [class]="'badge large-badge status-' + item.status">{{ item.statusLabel }}</span>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-main">
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Detalle de la solicitud</h2><p class="muted">Información y acciones del ticket</p></div><span class="badge" [class]="'badge priority-' + item.priority">{{ item.priorityLabel }} prioridad</span></div>
+        <p class="description-text">{{ item.description }}</p>
+        <div class="detail-facts">
+          <div><span>Servicio afectado</span><strong>{{ item.serviceName }}</strong></div>
+          <div><span>Solicitante</span><strong>{{ item.requesterName }}</strong></div>
+          <div><span>Impacto</span><strong>{{ setPriorityLabel(item.impact) }}</strong></div>
+          <div><span>Urgencia</span><strong>{{ setPriorityLabel(item.urgency) }}</strong></div>
+          <div><span>Técnico asignado</span><strong>{{ item.assignedToName ?? 'Sin asignar' }}</strong></div>
+          <div><span>Vencimiento SLA</span><strong [class.text-danger]="item.isOverdue">{{ formatDate(item.dueAt) }} @if (item.isOverdue) { · Vencido }</strong></div>
+          @if (item.type === 'problem') {
+            <div class="fact-wide"><span>Causa raíz</span><strong>{{ item.rootCause || 'Pendiente de análisis' }}</strong></div>
+            <div class="fact-wide"><span>Incidentes relacionados</span>
+              <strong class="related-list">
+                @for (related of item.relatedTickets ?? []; track related.id) { <a class="ticket-id" [routerLink]="['/tickets', related.id]">{{ related.ticketNumber }} · {{ related.title }}</a> }
+                @if (!item.relatedTickets?.length) { Ninguno vinculado }
+              </strong>
+            </div>
+          }
+          @if (item.type === 'change') {
+            <div class="fact-wide"><span>Aprobación</span><strong>{{ item.changeApproved ? 'Aprobado por el gestor de servicios' : 'Pendiente de aprobación del gestor' }}</strong></div>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><div><h2>Historial y comentarios</h2><p class="muted">Actividad registrada en este ticket</p></div></div>
+        <div class="timeline">
+          @for (entry of item.history ?? []; track entry.id) {
+            <div class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ entry.message }}</strong><div class="table-subtitle">{{ entry.actor }} · {{ formatDate(entry.createdAt) }}</div></div></div>
+          }
+          @for (entry of item.comments ?? []; track entry.id) {
+            <div class="timeline-item"><span class="timeline-dot comment-dot"></span><div><strong>{{ entry.author }} @if (entry.isInternal) { <span class="badge note-badge">Nota interna</span> }</strong><p class="comment-body">{{ entry.body }}</p><div class="table-subtitle">{{ formatDate(entry.createdAt) }}</div></div></div>
+          }
+          @if (!item.history?.length && !item.comments?.length) { <div class="empty-state">Todavía no hay actividad en este ticket.</div> }
+        </div>
+        <form class="comment-form" (ngSubmit)="postComment()">
+          <textarea name="comment" [(ngModel)]="comment" rows="3" maxlength="5000" placeholder="Agrega una nota o comentario..." required></textarea>
+          @if (canCommentInternal()) { <label class="checkbox-label"><input name="internalNote" type="checkbox" [(ngModel)]="internalNote"> Nota interna (solo equipo de soporte)</label> }
+          <button class="button secondary small" type="submit" [disabled]="!comment.trim()">Agregar comentario</button>
+        </form>
+      </section>
+    </div>
+
+    <aside class="detail-side">
+      <section class="panel action-panel">
+        <h2>Acciones</h2>
+        <div class="assigned-info"><span class="muted">Técnico asignado</span><strong>{{ item.assignedToName ?? 'Sin asignar' }}</strong></div>
+        @if (canManage()) {
+          <form class="compact-form" (ngSubmit)="assign()">
+            <label for="technician">Asignar técnico</label>
+            <select id="technician" name="technician" [(ngModel)]="assignedId" required>
+              <option [ngValue]="0" disabled>Selecciona un técnico</option>
+              @for (technician of technicians(); track technician.id) { <option [ngValue]="technician.id">{{ technician.firstName }} {{ technician.lastName }}</option> }
+            </select>
+            <button class="button secondary full-width" type="submit" [disabled]="!assignedId">Guardar asignación</button>
+          </form>
+        }
+        @if (canWork()) {
+          <form class="compact-form" (ngSubmit)="updateStatus()">
+            <label for="status">Cambiar estado</label>
+            <select id="status" name="status" [(ngModel)]="newStatus">
+              @for (status of statusOptions; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
+            </select>
+            <button class="button primary full-width" type="submit">Actualizar estado</button>
+          </form>
+        } @else if (isRequester() && item.status === 'resolved') {
+          <button class="button primary full-width top-gap" type="button" (click)="newStatus = 'closed'; updateStatus()">Confirmar solución</button>
+        }
+        @if (canManage() && item.type === 'change' && !item.changeApproved) {
+          <button class="button primary full-width top-gap" type="button" (click)="approve()">Aprobar cambio</button>
+        }
+        @if (item.type === 'change') { <div class="approval-state"><span [class]="item.changeApproved ? 'secure-dot' : 'warning-dot'"></span>{{ item.changeApproved ? 'Cambio aprobado' : 'Pendiente de aprobación' }}</div> }
+      </section>
+
+      @if (canManage() && item.type === 'problem') {
+        <section class="panel form-panel">
+          <h2>Análisis del problema</h2>
+          <form class="form-stack compact-form" (ngSubmit)="saveAnalysis()">
+            <div class="field"><label for="rootCause">Causa raíz</label><textarea id="rootCause" name="rootCause" [(ngModel)]="rootCause" rows="3"></textarea></div>
+            <div class="field"><label for="relatedIds">IDs de incidentes relacionados</label><input id="relatedIds" name="relatedIds" [(ngModel)]="relatedIds" placeholder="Ejemplo: 4, 7"></div>
+            <button class="button secondary full-width" type="submit">Guardar análisis</button>
+          </form>
+        </section>
+      }
+    </aside>
+  </div>
+}
