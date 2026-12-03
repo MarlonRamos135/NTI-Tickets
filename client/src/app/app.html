@@ -27,7 +27,10 @@
         @if (session.user(); as user) {
           <div class="account">
             <span class="avatar">{{ user.firstName.charAt(0).toUpperCase() }}</span>
-            <span class="account-name">{{ user.firstName }} {{ user.lastName }}</span>
+            <div class="account-details">
+              <span class="account-name">{{ user.firstName }} {{ user.lastName }}</span>
+              <span class="account-role">{{ roleLabel(user.role) }}</span>
+            </div>
             <span class="account-caret">⌄</span>
             <button type="button" class="logout-button" (click)="session.logout()">Salir</button>
           </div>

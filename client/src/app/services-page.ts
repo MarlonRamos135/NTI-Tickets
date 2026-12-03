@@ -48,11 +48,14 @@ export class ServicesPage implements OnInit {
   }
 
   protected closeEditor(): void {
+    this.error.set('');
     this.editorOpen.set(false);
     this.editingId = undefined;
   }
 
   protected save(): void {
+    if (this.saving()) return;
+    this.notice.set('');
     this.saving.set(true);
     this.error.set('');
     this.api.saveService(this.form, this.editingId).subscribe({
@@ -70,9 +73,24 @@ export class ServicesPage implements OnInit {
   }
 
   protected toggle(service: Service): void {
+    this.error.set('');
+    this.notice.set('');
     this.api.saveService({ ...service, isActive: !service.isActive }, service.id).subscribe({
       next: () => {
         this.notice.set(service.isActive ? 'Servicio archivado.' : 'Servicio activado.');
+        this.load();
+      },
+      error: (error: unknown) => this.error.set(errorMessage(error)),
+    });
+  }
+
+  protected remove(service: Service): void {
+    if (!this.canManage() || !confirm(`¿Eliminar definitivamente ${service.name}?`)) return;
+    this.error.set('');
+    this.notice.set('');
+    this.api.deleteService(service.id).subscribe({
+      next: () => {
+        this.notice.set('Servicio eliminado correctamente.');
         this.load();
       },
       error: (error: unknown) => this.error.set(errorMessage(error)),

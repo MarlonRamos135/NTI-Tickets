@@ -47,6 +47,10 @@ export class ApiService {
       : this.http.post<Service>(`${this.base}/services`, payload, { withCredentials: true });
   }
 
+  deleteService(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/services/${id}`, { withCredentials: true });
+  }
+
   users(search = ''): Observable<User[]> {
     const params = search ? new HttpParams().set('q', search) : undefined;
     return this.http.get<User[]>(`${this.base}/users`, { params, withCredentials: true });

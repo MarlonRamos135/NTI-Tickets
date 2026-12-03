@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { isManager } from './models';
 import { SessionService } from './session.service';
+import { roleOptions } from './utils';
 
 @Component({
   selector: 'app-root',
@@ -17,8 +18,15 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
-      this.isLogin = (event as NavigationEnd).urlAfterRedirects.startsWith('/login');
+      const url = (event as NavigationEnd).urlAfterRedirects;
+      this.isLogin = url.startsWith('/login');
+      const user = this.session.user();
+      if (user && !this.isLogin) sessionStorage.setItem(`lastRoute:${user.id}`, url);
     });
+  }
+
+  protected roleLabel(role: string): string {
+    return roleOptions.find((option) => option.value === role)?.label ?? role;
   }
 
   protected canManage(): boolean {

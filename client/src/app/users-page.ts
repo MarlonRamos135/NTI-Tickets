@@ -43,16 +43,20 @@ export class UsersPage implements OnInit {
           isActive: user.isActive,
         }
       : this.emptyForm();
+    this.notice.set('');
     this.editorOpen.set(true);
     this.error.set('');
   }
 
   protected closeEditor(): void {
+    this.error.set('');
     this.editorOpen.set(false);
     this.editingId = undefined;
   }
 
   protected save(): void {
+    if (this.saving()) return;
+    this.notice.set('');
     this.saving.set(true);
     this.error.set('');
     this.api.saveUser(this.form, this.editingId).subscribe({
@@ -70,6 +74,8 @@ export class UsersPage implements OnInit {
   }
 
   protected toggle(user: User): void {
+    this.error.set('');
+    this.notice.set('');
     this.api.saveUser({
       firstName: user.firstName,
       lastName: user.lastName,

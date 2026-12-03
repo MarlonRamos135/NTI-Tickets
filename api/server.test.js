@@ -101,6 +101,11 @@ test('API completa el flujo inicial de autenticación, permisos y tickets', asyn
     });
     assert.equal(serviceResult.response.status, 201);
     const serviceId = serviceResult.data.id;
+    const removable = await request('/services', {
+      method: 'POST', cookie: admin.cookie, body: { name: 'Servicio para eliminar', category: 'support' },
+    });
+    assert.equal(removable.response.status, 201);
+    assert.equal((await request(`/services/${removable.data.id}`, { method: 'DELETE', cookie: admin.cookie })).response.status, 204);
 
     async function createUser(firstName, email, role) {
       const result = await request('/users', {
@@ -198,6 +203,9 @@ test('API completa el flujo inicial de autenticación, permisos y tickets', asyn
     const requesterView = await request(`/tickets/${incident.id}`, { cookie: requesterSession.cookie });
     assert.equal(requesterView.data.comments.length, 1);
     assert.equal(requesterView.data.comments[0].isInternal, false);
+    assert.ok(!requesterView.data.history.some((entry) => entry.message === 'Se agregó una nota interna'));
+    assert.equal((await request(`/services/${serviceId}`, { method: 'DELETE', cookie: requesterSession.cookie })).response.status, 403);
+    assert.equal((await request(`/services/${serviceId}`, { method: 'DELETE', cookie: managerSession.cookie })).response.status, 409);
 
     const resolution = await request(`/tickets/${incident.id}/status`, {
       method: 'PATCH',
@@ -212,6 +220,7 @@ test('API completa el flujo inicial de autenticación, permisos y tickets', asyn
     });
     assert.equal(confirmation.response.status, 200);
     assert.equal(confirmation.data.status, 'closed');
+    assert.equal(confirmation.data.resolvedAt, resolution.data.resolvedAt);
 
     const analysis = await request(`/tickets/${problem.id}/analysis`, {
       method: 'PATCH',
