@@ -1,6 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ApiService } from './api.service';
 import { Ticket, TicketPriority, TicketStatus, User, isManager } from './models';
 import { SessionService } from './session.service';
@@ -27,19 +29,29 @@ export class TicketDetailPage implements OnInit {
   protected comment = '';
   protected internalNote = false;
   protected rootCause = '';
-  protected relatedIds = '';
+  protected relatedIds: number[] = [];
+  protected incidentSearch = '';
+  private readonly destroyRef = inject(DestroyRef);
+  private ticketRequest?: Subscription;
+  private currentId = 0;
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.load(id);
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.currentId = Number(params.get('id'));
+      this.ticket.set(null);
+      this.comment = '';
+      this.internalNote = false;
+      this.incidentSearch = '';
+      this.load(this.currentId);
+    });
     if (this.canManage()) {
       this.api.technicians().subscribe({
         next: (technicians) => this.technicians.set(technicians),
-        error: (error: unknown) => this.error.set(errorMessage(error)),
+        error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
       });
       this.api.tickets().subscribe({
-        next: (tickets) => this.incidents.set(tickets.filter((ticket) => ticket.type === 'incident' && ticket.id !== id)),
-        error: (error: unknown) => this.error.set(errorMessage(error)),
+        next: (tickets) => this.incidents.set(tickets.filter((ticket) => ticket.type === 'incident')),
+        error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
       });
     }
   }
@@ -67,7 +79,7 @@ export class TicketDetailPage implements OnInit {
     if (!ticket) return;
     this.api.updateTicketStatus(ticket.id, this.newStatus).subscribe({
       next: () => this.load(ticket.id, 'Estado actualizado.'),
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
   }
 
@@ -76,7 +88,7 @@ export class TicketDetailPage implements OnInit {
     if (!ticket || !this.assignedId) return;
     this.api.assignTicket(ticket.id, this.assignedId).subscribe({
       next: () => this.load(ticket.id, 'Técnico asignado.'),
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
   }
 
@@ -85,26 +97,27 @@ export class TicketDetailPage implements OnInit {
     if (!ticket) return;
     this.api.approveChange(ticket.id).subscribe({
       next: () => this.load(ticket.id, 'Solicitud de cambio aprobada.'),
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
+  }
+
+  protected filteredIncidents(): Ticket[] {
+    const search = this.incidentSearch.trim().toLowerCase();
+    return this.incidents().filter((incident) => this.relatedIds.includes(incident.id)
+      || `${incident.ticketNumber} ${incident.title}`.toLowerCase().includes(search));
+  }
+
+  protected toggleIncident(id: number, selected: boolean): void {
+    this.relatedIds = selected ? [...new Set([...this.relatedIds, id])] : this.relatedIds.filter((value) => value !== id);
   }
 
   protected saveAnalysis(): void {
     const ticket = this.ticket();
     if (!ticket) return;
-    const values = this.relatedIds.split(',').map((value) => value.trim()).filter(Boolean);
-    if (values.some((value) => !/^\d+$/.test(value) || Number(value) < 1)) {
-      this.error.set('Ingresa IDs de incidentes válidos, separados por comas.');
-      return;
-    }
-    const ids = values.map(Number);
-    if (new Set(ids).size !== ids.length) {
-      this.error.set('No repitas un ID de incidente.');
-      return;
-    }
+    const ids = this.relatedIds;
     this.api.updateProblemAnalysis(ticket.id, this.rootCause, ids).subscribe({
       next: () => this.load(ticket.id, 'Análisis del problema guardado.'),
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
   }
 
@@ -117,7 +130,7 @@ export class TicketDetailPage implements OnInit {
         this.internalNote = false;
         this.load(ticket.id, 'Comentario agregado.');
       },
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
   }
 
@@ -130,17 +143,19 @@ export class TicketDetailPage implements OnInit {
   }
 
   private load(id: number, notice = ''): void {
+    if (id !== this.currentId) return;
+    this.ticketRequest?.unsubscribe();
     this.error.set('');
     this.notice.set(notice);
-    this.api.ticket(id).subscribe({
+    this.ticketRequest = this.api.ticket(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (ticket) => {
         this.ticket.set(ticket);
         this.newStatus = ticket.status;
         this.rootCause = ticket.rootCause;
-        this.relatedIds = ticket.relatedTickets?.map((related) => String(related.id)).join(', ') ?? '';
+        this.relatedIds = ticket.relatedTickets?.filter((related) => related.ticket_type === 'incident').map((related) => related.id) ?? [];
         this.assignedId = ticket.assignedToId ?? 0;
       },
-      error: (error: unknown) => this.error.set(errorMessage(error)),
+      error: (error: unknown) => { this.notice.set(''); this.error.set(errorMessage(error)); },
     });
   }
 }

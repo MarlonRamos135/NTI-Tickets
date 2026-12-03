@@ -1,5 +1,5 @@
 <div class="page-heading heading-with-action"><div><div class="eyebrow">ADMINISTRACIÓN</div><h1>Usuarios</h1><p class="muted">Administra las cuentas y roles de acceso.</p></div><button class="button primary" type="button" (click)="edit()"><span>＋</span> Agregar usuario</button></div>
-@if (error()) { <div class="message error">{{ error() }}</div> }
+@if (error() && !editorOpen()) { <div class="message error">{{ error() }}</div> }
 @if (notice()) { <div class="message">{{ notice() }}</div> }
 <section class="panel">
   <div class="toolbar">
@@ -27,6 +27,7 @@
     <section class="panel modal-card" (click)="$event.stopPropagation()">
       <div class="panel-heading"><div><h2>{{ editingId ? 'Editar usuario' : 'Agregar usuario' }}</h2><p class="muted">Define la información de acceso y el rol.</p></div><button class="icon-button" type="button" (click)="closeEditor()" aria-label="Cerrar">×</button></div>
       <form class="form-stack modal-form" (ngSubmit)="save()">
+        @if (error()) { <div class="message error" role="alert">{{ error() }}</div> }
         <div class="form-grid">
           <div class="field"><label for="firstName">Nombre</label><input id="firstName" name="firstName" [(ngModel)]="form.firstName" required></div>
           <div class="field"><label for="lastName">Apellido</label><input id="lastName" name="lastName" [(ngModel)]="form.lastName"></div>

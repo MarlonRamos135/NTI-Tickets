@@ -30,6 +30,8 @@ export class SessionService {
   }
 
   logout(): void {
+    const user = this.user();
+    if (user) sessionStorage.removeItem(`lastRoute:${user.id}`);
     this.api.logout().subscribe({
       next: () => {
         this.user.set(null);

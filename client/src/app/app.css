@@ -19,7 +19,9 @@
 .breadcrumb span { margin: 0 8px; color: #bac3d0; }
 .account { display: flex; align-items: center; gap: 10px; }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid #d5e6ff; border-radius: 50%; color: var(--blue); background: #eaf3ff; font-weight: 700; }
+.account-details { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .account-name { font-size: 12px; font-weight: 600; }
+.account-role { color: var(--muted); font-size: 10px; line-height: 1.3; }
 .account-caret { color: #8997aa; }
 .logout-button { margin-left: 7px; padding: 6px 9px; border: 0; border-radius: 6px; color: #62728a; background: transparent; cursor: pointer; font-size: 12px; }
 .logout-button:hover { color: var(--blue); background: var(--blue-soft); }
@@ -45,7 +47,10 @@
   .breadcrumb { font-size: 10px; }
   .account { gap: 6px; }
   .account-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+  .account-role { font-size: 9px; }
   .avatar { width: 28px; height: 28px; }
+  .topbar:has(.account) .breadcrumb { display: none; }
+  .topbar .account { margin-left: auto; }
   .content { padding: 25px 15px 28px; }
   .footer { padding: 15px; }
 }

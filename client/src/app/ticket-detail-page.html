@@ -8,7 +8,7 @@
   <div class="detail-grid">
     <div class="detail-main">
       <section class="panel">
-        <div class="panel-heading"><div><h2>Detalle de la solicitud</h2><p class="muted">Información y acciones del ticket</p></div><span class="badge" [class]="'badge priority-' + item.priority">{{ item.priorityLabel }} prioridad</span></div>
+        <div class="panel-heading"><div><h2>Detalle de la solicitud</h2><p class="muted">Información y acciones del ticket</p></div><span class="badge" [class]="'badge priority-' + item.priority">Prioridad {{ item.priority === 'high' ? 'alta' : item.priority === 'medium' ? 'media' : 'baja' }}</span></div>
         <p class="description-text">{{ item.description }}</p>
         <div class="detail-facts">
           <div><span>Servicio afectado</span><strong>{{ item.serviceName }}</strong></div>
@@ -69,9 +69,9 @@
           <form class="compact-form" (ngSubmit)="updateStatus()">
             <label for="status">Cambiar estado</label>
             <select id="status" name="status" [(ngModel)]="newStatus">
-              @for (status of statusOptions; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
+              @for (status of statusOptions; track status.value) { <option [value]="status.value" [disabled]="item.type === 'change' && !item.changeApproved && status.value === 'in_progress'">{{ status.label }}</option> }
             </select>
-            <button class="button primary full-width" type="submit">Actualizar estado</button>
+            <button class="button primary full-width" type="submit" [disabled]="newStatus === item.status || (item.type === 'change' && !item.changeApproved && newStatus === 'in_progress')">Actualizar estado</button>
           </form>
         } @else if (isRequester() && item.status === 'resolved') {
           <button class="button primary full-width top-gap" type="button" (click)="newStatus = 'closed'; updateStatus()">Confirmar solución</button>
@@ -87,7 +87,16 @@
           <h2>Análisis del problema</h2>
           <form class="form-stack compact-form" (ngSubmit)="saveAnalysis()">
             <div class="field"><label for="rootCause">Causa raíz</label><textarea id="rootCause" name="rootCause" [(ngModel)]="rootCause" rows="3"></textarea></div>
-            <div class="field"><label for="relatedIds">IDs de incidentes relacionados</label><input id="relatedIds" name="relatedIds" [(ngModel)]="relatedIds" placeholder="Ejemplo: 4, 7"></div>
+            <div class="field incident-field"><label for="incidentSearch">Incidentes relacionados</label><input id="incidentSearch" name="incidentSearch" [(ngModel)]="incidentSearch" placeholder="Buscar por código o asunto">
+              <div class="incident-options">
+                @for (incident of filteredIncidents(); track incident.id) {
+                  <label class="checkbox-label incident-option">
+                    <input type="checkbox" [checked]="relatedIds.includes(incident.id)" (change)="toggleIncident(incident.id, $any($event.target).checked)">
+                    <span><strong>{{ incident.ticketNumber }}</strong><span>{{ incident.title }}</span></span>
+                  </label>
+                } @empty { <span class="muted">No hay incidentes disponibles.</span> }
+              </div>
+            </div>
             <button class="button secondary full-width" type="submit">Guardar análisis</button>
           </form>
         </section>

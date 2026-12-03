@@ -264,6 +264,16 @@ api.patch('/services/:id', requireRoles(...managers), (request, response) => {
   }
 });
 
+api.delete('/services/:id', requireRoles(...managers), (request, response) => {
+  const service = database.prepare('SELECT id FROM services WHERE id = ?').get(request.params.id);
+  if (!service) return response.status(404).json({ error: 'Servicio no encontrado.' });
+  if (database.prepare('SELECT 1 FROM tickets WHERE service_id = ? LIMIT 1').get(service.id)) {
+    return response.status(409).json({ error: 'El servicio tiene tickets asociados. Puedes archivarlo para conservar el historial.' });
+  }
+  database.prepare('DELETE FROM services WHERE id = ?').run(service.id);
+  return response.status(204).end();
+});
+
 api.get('/users', requireRoles('administrator'), (request, response) => {
   const search = typeof request.query.q === 'string' ? `%${request.query.q.trim()}%` : null;
   const users = database.prepare(`
@@ -392,7 +402,7 @@ api.get('/tickets/:id', (request, response) => {
     SELECT h.id, h.message, h.created_at AS createdAt, u.first_name AS firstName, u.last_name AS lastName, u.email
     FROM ticket_history h JOIN users u ON u.id = h.actor_id
     WHERE h.ticket_id = ? ORDER BY h.created_at
-  `).all(row.id).map((entry) => ({
+  `).all(row.id).filter((entry) => canManageTickets(request.user) || entry.message !== 'Se agregó una nota interna').map((entry) => ({
     id: entry.id,
     message: entry.message,
     actor: [entry.firstName, entry.lastName].filter(Boolean).join(' ') || entry.email,
@@ -414,14 +424,14 @@ api.get('/tickets/:id', (request, response) => {
       author: [comment.firstName, comment.lastName].filter(Boolean).join(' ') || comment.email,
     }));
   ticket.relatedTickets = database.prepare(`
-    SELECT t.id, t.title, t.status, t.ticket_type
+    SELECT t.id, t.title, t.status, t.ticket_type, t.requester_id, t.assigned_to_id
     FROM related_tickets rel JOIN tickets t ON t.id = rel.related_ticket_id
     WHERE rel.ticket_id = ?
     UNION
-    SELECT t.id, t.title, t.status, t.ticket_type
+    SELECT t.id, t.title, t.status, t.ticket_type, t.requester_id, t.assigned_to_id
     FROM related_tickets rel JOIN tickets t ON t.id = rel.ticket_id
     WHERE rel.related_ticket_id = ?
-  `).all(row.id, row.id).map((related) => ({
+  `).all(row.id, row.id).filter((related) => ticketIsVisible(request.user, related)).map(({ requester_id, assigned_to_id, ...related }) => ({
     ...related,
     ticketNumber: `T-${String(related.id).padStart(5, '0')}`,
   }));
@@ -443,7 +453,7 @@ api.patch('/tickets/:id/status', (request, response) => {
     return response.status(400).json({ error: 'El gestor de servicios debe aprobar el cambio antes de iniciarlo.' });
   }
   const previous = ticket.status;
-  const resolvedAt = status === 'resolved' ? (ticket.resolved_at ?? new Date().toISOString()) : null;
+  const resolvedAt = ['resolved', 'closed'].includes(status) ? (ticket.resolved_at ?? new Date().toISOString()) : null;
   database.prepare(`
     UPDATE tickets SET status = ?, resolved_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
   `).run(status, resolvedAt, ticket.id);

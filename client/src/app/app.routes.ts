@@ -35,6 +35,7 @@ export const routes: Routes = [
   {
     path: 'users',
     canActivate: [authGuard],
+    data: { roles: ['administrator'] },
     loadComponent: () => import('./users-page').then((module) => module.UsersPage),
   },
   { path: '**', redirectTo: '' },
