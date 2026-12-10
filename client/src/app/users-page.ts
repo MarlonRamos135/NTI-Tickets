@@ -17,6 +17,7 @@ export class UsersPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly search = signal('');
   protected readonly editorOpen = signal(false);
+  protected readonly passwordVisible = signal(false);
   protected readonly roleOptions = roleOptions;
   protected readonly initials = initials;
   protected editingId: number | undefined;
@@ -32,6 +33,7 @@ export class UsersPage implements OnInit {
   }
 
   protected edit(user?: User): void {
+    this.passwordVisible.set(false);
     this.editingId = user?.id;
     this.form = user
       ? {
@@ -49,6 +51,7 @@ export class UsersPage implements OnInit {
   }
 
   protected closeEditor(): void {
+    this.passwordVisible.set(false);
     this.error.set('');
     this.editorOpen.set(false);
     this.editingId = undefined;
