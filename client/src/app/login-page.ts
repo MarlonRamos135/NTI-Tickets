@@ -19,7 +19,18 @@ import { errorMessage } from './utils';
           <label for="email">Correo electrónico</label>
           <input id="email" name="email" type="email" [(ngModel)]="email" placeholder="nombre@empresa.com" autocomplete="username" required autofocus>
           <label for="password">Contraseña</label>
-          <input id="password" name="password" type="password" [(ngModel)]="password" placeholder="Tu contraseña" autocomplete="current-password" required>
+          <div class="password-field">
+            <input id="password" name="password" [type]="passwordVisible() ? 'text' : 'password'" [(ngModel)]="password" placeholder="Tu contraseña" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" (click)="passwordVisible.set(!passwordVisible())" [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'" [attr.title]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'" aria-controls="password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @if (passwordVisible()) {
+                  <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 5.2A11 11 0 0 1 12 5c6 0 10 7 10 7a15 15 0 0 1-3 3.5M6.4 6.4C3.7 8.4 2 12 2 12s4 7 10 7a10 10 0 0 0 4.1-.9"/>
+                } @else {
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                }
+              </svg>
+            </button>
+          </div>
           <button class="button primary full-width" type="submit" [disabled]="loading()">{{ loading() ? 'Ingresando…' : 'Iniciar sesión →' }}</button>
         </form>
         <div class="login-note"><span class="secure-dot"></span> Acceso protegido · Tus datos están seguros</div>
@@ -48,6 +59,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   protected email = '';
   protected password = '';
+  protected readonly passwordVisible = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
 
